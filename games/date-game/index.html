@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow">
+<title>Today's Date Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Nunito:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #FBF4E3;
+    --rule-blue: #AFC9E8;
+    --rule-blue-soft: rgba(175, 201, 232, 0.55);
+    --margin-red: #C9504F;
+    --ink: #2C4870;
+    --ink-light: #51729C;
+    --graphite: #3A352F;
+    --correct: #3F7D4F;
+    --correct-bg: #E7F2E9;
+    --wrong-bg: #FBEAEA;
+    --muted: #8B8275;
+    --card-bg: #FFFDF7;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--paper);
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(255,255,255,0.5), transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(255,255,255,0.4), transparent 45%);
+    font-family: 'Nunito', sans-serif;
+    color: var(--graphite);
+    margin: 0;
+    padding: 28px 16px 60px;
+    min-height: 100vh;
+  }
+
+  .page { max-width: 720px; margin: 0 auto; }
+
+  /* ---------- Hero / wheel ---------- */
+  .hero { text-align: center; margin-bottom: 26px; }
+  .hero h1 {
+    font-family: 'Kalam', cursive;
+    font-weight: 700;
+    font-size: clamp(1.9rem, 6vw, 2.6rem);
+    color: var(--ink);
+    margin: 0 0 2px;
+  }
+  .date-line {
+    font-family: 'Kalam', cursive;
+    font-size: 1.1rem;
+    color: var(--ink-light);
+    margin: 0 0 6px;
+  }
+  .wheel-wrap { display: flex; justify-content: center; margin: 4px 0; }
+  .wheel-wrap svg { width: min(300px, 78vw); height: auto; }
+  .wheel-circle { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+  .wheel-tick { stroke: var(--ink); stroke-width: 2; }
+  .wheel-num { font-family: 'Kalam', cursive; font-weight: 700; font-size: 30px; fill: var(--margin-red); text-anchor: middle; dominant-baseline: middle; }
+  .wheel-ops { font-family: 'Kalam', cursive; font-size: 17px; fill: var(--ink); text-anchor: middle; }
+
+  .rule-line {
+    font-family: 'Kalam', cursive;
+    font-size: 1.02rem;
+    color: var(--graphite);
+    max-width: 480px;
+    margin: 10px auto 0;
+    line-height: 1.55;
+  }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 22px 0 26px;
+  }
+  .toolbar button {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.05rem;
+    background: #fff;
+    border: 2px solid var(--ink);
+    color: var(--ink);
+    border-radius: 10px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0 10px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .toolbar button:hover, .toolbar button:focus-visible { background: var(--ink); color: #fff; }
+
+  /* ---------- Worksheet card ---------- */
+  .worksheet {
+    position: relative;
+    background: var(--card-bg);
+    border-radius: 12px;
+    padding: 24px 22px 26px 58px;
+    box-shadow: 0 3px 14px rgba(60, 50, 30, 0.1);
+    background-image: repeating-linear-gradient(to bottom, transparent, transparent 47px, var(--rule-blue-soft) 48px);
+    overflow: hidden;
+  }
+  .worksheet::before {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0; left: 40px;
+    width: 2px;
+    background: var(--margin-red);
+    opacity: 0.65;
+  }
+  .hole {
+    position: absolute;
+    left: 16px;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--paper);
+    box-shadow: inset 0 0 0 2px var(--rule-blue);
+  }
+
+  .progress-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0 0 18px;
+    font-family: 'Kalam', cursive;
+    font-size: 1.1rem;
+    color: var(--ink);
+  }
+  .progress-dots { display: flex; gap: 5px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--ink-light); background: transparent; }
+  .dot.filled { background: var(--correct); border-color: var(--correct); }
+
+  .rows { display: flex; flex-direction: column; gap: 16px; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .row .label {
+    font-family: 'Kalam', cursive;
+    color: var(--margin-red);
+    font-weight: 700;
+    font-size: 1.3rem;
+    width: 34px;
+    flex-shrink: 0;
+  }
+  .row input {
+    flex: 1;
+    min-width: 150px;
+    font-family: 'Space Mono', monospace;
+    font-size: 1.02rem;
+    border: none;
+    border-bottom: 2px solid var(--rule-blue);
+    background: transparent;
+    padding: 7px 4px;
+    color: var(--ink);
+  }
+  .row input::placeholder { color: var(--muted); opacity: 0.7; }
+  .row input:focus { outline: none; border-bottom-color: var(--ink); }
+  .row.correct input { border-bottom-color: var(--correct); background: var(--correct-bg); }
+  .row.wrong input { background: var(--wrong-bg); }
+
+  .row button.check {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 16px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .row button.check:hover, .row button.check:focus-visible { background: var(--ink-light); }
+  .row .status { width: 22px; text-align: center; font-size: 1.25rem; flex-shrink: 0; }
+  .row .hint-btn {
+    font-family: 'Kalam', cursive;
+    background: none;
+    border: none;
+    color: var(--muted);
+    text-decoration: underline;
+    cursor: pointer;
+    font-size: 0.95rem;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .row .hint-text {
+    font-family: 'Kalam', cursive;
+    color: var(--ink-light);
+    font-size: 0.98rem;
+    flex-basis: 100%;
+    margin: -4px 0 0 44px;
+  }
+  .row .error-text {
+    font-family: 'Nunito', sans-serif;
+    color: var(--margin-red);
+    font-size: 0.85rem;
+    flex-basis: 100%;
+    margin: -4px 0 0 44px;
+  }
+
+  @keyframes shake {
+    10%, 90% { transform: translateX(-2px); }
+    20%, 80% { transform: translateX(3px); }
+    30%, 50%, 70% { transform: translateX(-4px); }
+    40%, 60% { transform: translateX(4px); }
+  }
+  .row.shake input { animation: shake 0.4s; }
+
+  footer { text-align: center; margin-top: 30px; font-family: 'Kalam', cursive; color: var(--muted); font-size: 0.95rem; }
+
+  .confetti-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+    overflow: hidden;
+  }
+  .confetti-piece {
+    position: absolute;
+    top: -16px;
+    width: 9px;
+    height: 14px;
+    opacity: 0.9;
+    border-radius: 2px;
+    animation: confetti-fall linear forwards;
+  }
+  @keyframes confetti-fall {
+    0% { transform: translateY(0) rotate(0deg); opacity: 0.95; }
+    100% { transform: translateY(110vh) rotate(420deg); opacity: 0.3; }
+  }
+
+  @media (max-width: 480px) {
+    .worksheet { padding-left: 46px; }
+    .worksheet::before { left: 30px; }
+    .hole { left: 10px; width: 11px; height: 11px; }
+    .row .label { width: 28px; font-size: 1.15rem; }
+    .row .hint-text, .row .error-text { margin-left: 38px; }
+  }
+  .back-link { display: inline-block; font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.9rem; color: var(--ink); text-decoration: none; border: 2px solid var(--ink); border-radius: 999px; padding: 4px 12px; margin-bottom: 14px; }
+  .back-link:hover, .back-link:focus-visible { background: var(--ink); color: #fff; }
+</style>
+</head>
+<body>
+  <div class="page">
+    <a class="back-link" href="../">&larr; Games</a>
+    <header class="hero">
+      <h1>Today's Date Game</h1>
+      <p class="date-line" id="dateLine"></p>
+      <div class="wheel-wrap">
+        <svg id="wheelSvg" viewBox="0 0 320 320" aria-hidden="true"></svg>
+      </div>
+      <p class="rule-line">Use today's numbers to make 1 through 10 — you don't have to use all four, but you can't use a number more times than it appears, and no other numbers are allowed. Allowed: + − × ÷ ^ ( ) √ ! log</p>
+    </header>
+
+    <div class="toolbar" id="toolbar" aria-label="Insert symbol into the focused equation">
+      <button type="button" data-insert="+">+</button>
+      <button type="button" data-insert="-">−</button>
+      <button type="button" data-insert="×">×</button>
+      <button type="button" data-insert="÷">÷</button>
+      <button type="button" data-insert="^">^</button>
+      <button type="button" data-insert="(">(</button>
+      <button type="button" data-insert=")">)</button>
+      <button type="button" data-insert="sqrt(">√</button>
+      <button type="button" data-insert="!">!</button>
+      <button type="button" data-insert="log(">log</button>
+    </div>
+
+    <div class="worksheet">
+      <div class="hole" style="top: 14%;"></div>
+      <div class="hole" style="top: 50%;"></div>
+      <div class="hole" style="top: 86%;"></div>
+      <div class="progress-bar">
+        <span id="progressText">0 / 10 solved</span>
+        <div class="progress-dots" id="progressDots"></div>
+      </div>
+      <div class="rows" id="rows"></div>
+    </div>
+
+    <footer>
+      <p>The four numbers reset every day, based on today's date.</p>
+    </footer>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================= Date numbers ================= */
+  function computeDateNumbers(d) {
+    d = d || new Date();
+    const day = d.getDate();
+    const month = d.getMonth() + 1;
+    const year = d.getFullYear();
+    const yearFirst = Math.floor(year / 100);
+    const yearLast = year % 100;
+    return {
+      top: day, left: month, right: yearLast, bottom: yearFirst,
+      all: [day, month, yearLast, yearFirst],
+      dateObj: d
+    };
+  }
+
+  function formatDateLine(d) {
+    return d.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  }
+
+  /* ================= Wheel SVG ================= */
+  function wobblyCirclePath(cx, cy, baseR, seed) {
+    const n = 14;
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const angle = (i / n) * Math.PI * 2;
+      const jitter = Math.sin(i * 2.7 + seed) * 3.2 + Math.cos(i * 1.3 + seed) * 2.2;
+      const r = baseR + jitter;
+      pts.push([cx + r * Math.cos(angle), cy + r * Math.sin(angle)]);
+    }
+    let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)} `;
+    for (let i = 1; i <= n; i++) {
+      const cur = pts[i % n];
+      const prev = pts[i - 1];
+      const mid = [(prev[0] + cur[0]) / 2, (prev[1] + cur[1]) / 2];
+      d += `Q ${prev[0].toFixed(1)} ${prev[1].toFixed(1)} ${mid[0].toFixed(1)} ${mid[1].toFixed(1)} `;
+    }
+    d += 'Z';
+    return d;
+  }
+
+  function renderWheel(nums) {
+    const svg = document.getElementById('wheelSvg');
+    const cx = 160, cy = 160, r = 90;
+    const circlePath = wobblyCirclePath(cx, cy, r, 1.7);
+    const top = [cx, cy - r - 28];
+    const left = [cx - r - 34, cy + 6];
+    const right = [cx + r + 34, cy + 6];
+    const bottom = [cx, cy + r + 36];
+
+    svg.innerHTML = `
+      <path class="wheel-circle" d="${circlePath}" />
+      <line class="wheel-tick" x1="${cx}" y1="${cy - r + 4}" x2="${top[0]}" y2="${top[1] + 16}" />
+      <line class="wheel-tick" x1="${cx - r + 4}" y1="${cy}" x2="${left[0] + 16}" y2="${left[1]}" />
+      <line class="wheel-tick" x1="${cx + r - 4}" y1="${cy}" x2="${right[0] - 16}" y2="${right[1]}" />
+      <line class="wheel-tick" x1="${cx}" y1="${cy + r - 4}" x2="${bottom[0]}" y2="${bottom[1] - 18}" />
+      <text class="wheel-num" x="${top[0]}" y="${top[1]}">${nums.top}</text>
+      <text class="wheel-num" x="${left[0]}" y="${left[1]}">${nums.left}</text>
+      <text class="wheel-num" x="${right[0]}" y="${right[1]}">${nums.right}</text>
+      <text class="wheel-num" x="${bottom[0]}" y="${bottom[1]}">${nums.bottom}</text>
+      <text class="wheel-ops" x="${cx}" y="${cy - 16}">
+        <tspan x="${cx}" dy="0">+   −   ×   ÷</tspan>
+        <tspan x="${cx}" dy="26">^    (    )</tspan>
+        <tspan x="${cx}" dy="26">√    !    log</tspan>
+      </text>
+    `;
+  }
+
+  /* ================= Expression parser/evaluator ================= */
+  function evaluateEquation(input) {
+    const src = input.trim();
+    if (!src) throw new Error("Type an equation first.");
+    let pos = 0;
+    const len = src.length;
+
+    function peek() { return src[pos]; }
+    function isDigit(c) { return c >= '0' && c <= '9'; }
+    function isAlpha(c) { return c && /[a-zA-Z]/.test(c); }
+    function skipSpace() { while (pos < len && /\s/.test(src[pos])) pos++; }
+
+    function parseNumber() {
+      const start = pos;
+      while (pos < len && isDigit(src[pos])) pos++;
+      if (src[pos] === '.') {
+        pos++;
+        while (pos < len && isDigit(src[pos])) pos++;
+      }
+      return parseFloat(src.slice(start, pos));
+    }
+
+    function parseIdentifier() {
+      const start = pos;
+      while (pos < len && isAlpha(src[pos])) pos++;
+      return src.slice(start, pos);
+    }
+
+    function parsePrimary() {
+      skipSpace();
+      const c = peek();
+      if (c === undefined) throw new Error("The equation ends too soon — something's missing.");
+      if (c === '(') {
+        pos++;
+        const v = parseExpression();
+        skipSpace();
+        if (peek() !== ')') throw new Error('Missing a closing parenthesis ")".');
+        pos++;
+        return v;
+      }
+      if (isDigit(c) || c === '.') return parseNumber();
+      if (isAlpha(c)) {
+        const id = parseIdentifier();
+        const name = id.toLowerCase();
+        skipSpace();
+        if (peek() !== '(') throw new Error(`"${id}" needs parentheses, like ${name}(...).`);
+        pos++;
+        const arg1 = parseExpression();
+        skipSpace();
+        let arg2 = null;
+        if (peek() === ',') { pos++; arg2 = parseExpression(); skipSpace(); }
+        if (peek() !== ')') throw new Error('Missing a closing parenthesis ")".');
+        pos++;
+        if (name === 'sqrt') {
+          if (arg2 !== null) throw new Error("sqrt only takes one number, like sqrt(9).");
+          if (arg1 < 0) throw new Error("Can't take the square root of a negative number.");
+          return Math.sqrt(arg1);
+        }
+        if (name === 'log') {
+          if (arg2 === null) {
+            if (arg1 <= 0) throw new Error("Can't take the log of zero or a negative number.");
+            return Math.log10(arg1);
+          }
+          if (arg1 <= 0 || arg2 <= 0 || arg2 === 1) throw new Error("That log doesn't work — check the numbers.");
+          return Math.log(arg1) / Math.log(arg2);
+        }
+        throw new Error(`"${id}" isn't an allowed operation. Try +  −  ×  ÷  ^  ( )  √  !  log.`);
+      }
+      throw new Error(`The symbol "${c}" isn't allowed. Try +  −  ×  ÷  ^  ( )  √  !  log.`);
+    }
+
+    function factorial(n) {
+      if (!Number.isInteger(n) || n < 0) throw new Error("! only works on whole numbers 0 or greater.");
+      if (n > 18) throw new Error("That factorial is too large to use here.");
+      let f = 1;
+      for (let i = 2; i <= n; i++) f *= i;
+      return f;
+    }
+
+    function parseFactorialPostfix() {
+      let v = parsePrimary();
+      skipSpace();
+      while (peek() === '!') { pos++; v = factorial(v); skipSpace(); }
+      return v;
+    }
+
+    function parsePower() {
+      const base = parseFactorialPostfix();
+      skipSpace();
+      if (peek() === '^') {
+        pos++;
+        const exponent = parseUnary();
+        const p = Math.pow(base, exponent);
+        if (Number.isNaN(p)) throw new Error("Can't raise a negative number to a fractional power.");
+        return p;
+      }
+      return base;
+    }
+
+    function parseUnary() {
+      skipSpace();
+      if (peek() === '-') {
+        pos++;
+        return -parseUnary();
+      }
+      return parsePower();
+    }
+
+    function parseTerm() {
+      let v = parseUnary();
+      skipSpace();
+      while (peek() === '*' || peek() === '/' || peek() === '×' || peek() === '÷') {
+        const op = src[pos]; pos++;
+        const rhs = parseUnary();
+        if (op === '*' || op === '×') v = v * rhs;
+        else { if (rhs === 0) throw new Error("Can't divide by zero."); v = v / rhs; }
+        skipSpace();
+      }
+      return v;
+    }
+
+    function parseExpression() {
+      skipSpace();
+      let v = parseTerm();
+      skipSpace();
+      while (peek() === '+' || peek() === '-') {
+        const op = src[pos]; pos++;
+        const rhs = parseTerm();
+        v = op === '+' ? v + rhs : v - rhs;
+        skipSpace();
+      }
+      return v;
+    }
+
+    const result = parseExpression();
+    skipSpace();
+    if (pos < len) throw new Error(`Something's off near "${src.slice(pos, pos + 6)}" — check your equation.`);
+    if (!isFinite(result)) throw new Error("That equation produces a number too large to use.");
+    return result;
+  }
+
+  function extractNumbers(input) {
+    const matches = input.match(/\d+(\.\d+)?/g);
+    return matches ? matches.map(Number) : [];
+  }
+
+  function isSubMultiset(used, available) {
+    const remaining = available.slice();
+    for (const u of used) {
+      const idx = remaining.findIndex((r) => Math.abs(r - u) < 1e-9);
+      if (idx === -1) return false;
+      remaining.splice(idx, 1);
+    }
+    return true;
+  }
+
+  /* ================= Hint solver (subset DP, capped for speed) ================= */
+  function buildReachableValues(nums) {
+    const factMax = 9;
+    const caps = { 1: Infinity, 2: 60, 3: 1500, 4: Infinity };
+    const n = nums.length;
+    const full = (1 << n) - 1;
+    const dp = new Array(full + 1).fill(null);
+
+    function decorate(value, expr, out) {
+      out.push({ value, expr });
+      if (!isFinite(value)) return;
+      if (value > 0) {
+        const v = Math.sqrt(value);
+        if (isFinite(v)) out.push({ value: v, expr: `sqrt(${expr})` });
+      }
+      if (value > 0) {
+        const v = Math.log10(value);
+        if (isFinite(v)) out.push({ value: v, expr: `log(${expr})` });
+      }
+      if (Number.isInteger(value) && value >= 0 && value <= factMax) {
+        let f = 1;
+        for (let i = 2; i <= value; i++) f *= i;
+        if (isFinite(f)) out.push({ value: f, expr: `(${expr})!` });
+      }
+    }
+
+    function dedupe(list, cap) {
+      const map = new Map();
+      for (const item of list) {
+        if (!isFinite(item.value)) continue;
+        if (Math.abs(item.value) > 1e7) continue;
+        const key = Math.round(item.value * 1e6) / 1e6;
+        if (!map.has(key)) map.set(key, item);
+      }
+      let arr = Array.from(map.values());
+      if (arr.length > cap) {
+        arr.sort((a, b) => {
+          const aInt = Math.abs(a.value - Math.round(a.value)) < 1e-6 ? 0 : 1;
+          const bInt = Math.abs(b.value - Math.round(b.value)) < 1e-6 ? 0 : 1;
+          if (aInt !== bInt) return aInt - bInt;
+          return Math.abs(a.value) - Math.abs(b.value);
+        });
+        arr = arr.slice(0, cap);
+      }
+      return arr;
+    }
+
+    for (let i = 0; i < n; i++) {
+      const mask = 1 << i;
+      const out = [];
+      decorate(nums[i], String(nums[i]), out);
+      dp[mask] = dedupe(out, caps[1]);
+    }
+
+    function combine(maskA, maskB) {
+      const raw = [];
+      for (const a of dp[maskA]) {
+        for (const b of dp[maskB]) {
+          raw.push({ value: a.value + b.value, expr: `(${a.expr}+${b.expr})` });
+          raw.push({ value: a.value - b.value, expr: `(${a.expr}-${b.expr})` });
+          raw.push({ value: b.value - a.value, expr: `(${b.expr}-${a.expr})` });
+          raw.push({ value: a.value * b.value, expr: `(${a.expr}*${b.expr})` });
+          if (b.value !== 0) raw.push({ value: a.value / b.value, expr: `(${a.expr}/${b.expr})` });
+          if (a.value !== 0) raw.push({ value: b.value / a.value, expr: `(${b.expr}/${a.expr})` });
+        }
+      }
+      const decorated = [];
+      for (const r of raw) decorate(r.value, r.expr, decorated);
+      return decorated;
+    }
+
+    function popcount(x) { let c = 0; while (x) { c += x & 1; x >>= 1; } return c; }
+    const masksBySize = {};
+    for (let m = 1; m <= full; m++) {
+      const p = popcount(m);
+      if (!masksBySize[p]) masksBySize[p] = [];
+      masksBySize[p].push(m);
+    }
+
+    for (let size = 2; size <= n; size++) {
+      for (const mask of masksBySize[size]) {
+        const all = [];
+        for (let subA = 1; subA < mask; subA++) {
+          if ((subA & mask) !== subA) continue;
+          const subB = mask ^ subA;
+          if (subA >= subB) continue;
+          if (subB === 0) continue;
+          for (const c of combine(subA, subB)) all.push(c);
+        }
+        dp[mask] = dedupe(all, caps[size]);
+      }
+    }
+
+    return dp;
+  }
+
+  function computeHints(numsAll) {
+    const dp = buildReachableValues(numsAll);
+    const hints = {};
+    const remaining = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+
+    function popcount(x) { let c = 0; while (x) { c += x & 1; x >>= 1; } return c; }
+
+    const masks = [];
+    for (let m = 1; m < dp.length; m++) if (dp[m]) masks.push(m);
+    masks.sort((a, b) => popcount(a) - popcount(b));
+
+    for (const mask of masks) {
+      if (remaining.size === 0) break;
+      const valueMap = new Map();
+      for (const r of dp[mask]) {
+        const rounded = Math.round(r.value);
+        if (Math.abs(r.value - rounded) < 1e-6 && rounded >= 1 && rounded <= 10 && !valueMap.has(rounded)) {
+          valueMap.set(rounded, r.expr);
+        }
+      }
+      for (const target of Array.from(remaining)) {
+        if (valueMap.has(target)) {
+          hints[target] = valueMap.get(target);
+          remaining.delete(target);
+        }
+      }
+    }
+    for (const target of remaining) hints[target] = null;
+    return hints;
+  }
+
+  function prettifyExpr(e) {
+    return e.replace(/sqrt/g, '√').replace(/\*/g, '×').replace(/\//g, '÷');
+  }
+
+  /* ================= UI wiring ================= */
+  let lastFocusedInput = null;
+  let hints = null;
+  let hintsReady = false;
+  let celebrated = false;
+
+  function insertAtCursor(input, text) {
+    if (!input) return;
+    const start = input.selectionStart != null ? input.selectionStart : input.value.length;
+    const end = input.selectionEnd != null ? input.selectionEnd : input.value.length;
+    input.value = input.value.slice(0, start) + text + input.value.slice(end);
+    const newPos = start + text.length;
+    input.focus();
+    input.setSelectionRange(newPos, newPos);
+  }
+
+  function playChime() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+      const start = ctx.currentTime;
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const t0 = start + i * 0.12;
+        gain.gain.setValueAtTime(0, t0);
+        gain.gain.linearRampToValueAtTime(0.18, t0 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.4);
+      });
+      setTimeout(() => ctx.close(), 900);
+    } catch (e) { /* audio not available, ignore */ }
+  }
+
+  function celebrate() {
+    playChime();
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) return;
+    const colors = ['#2C4870', '#C9504F', '#3F7D4F', '#E8B23C'];
+    const layer = document.createElement('div');
+    layer.className = 'confetti-layer';
+    const pieceCount = 36;
+    for (let i = 0; i < pieceCount; i++) {
+      const piece = document.createElement('span');
+      piece.className = 'confetti-piece';
+      piece.style.left = (Math.random() * 100) + 'vw';
+      piece.style.background = colors[i % colors.length];
+      piece.style.animationDuration = (1.6 + Math.random() * 0.9) + 's';
+      piece.style.animationDelay = (Math.random() * 0.35) + 's';
+      layer.appendChild(piece);
+    }
+    document.body.appendChild(layer);
+    setTimeout(() => layer.remove(), 3200);
+  }
+
+  function updateProgress() {
+    const solvedCount = document.querySelectorAll('.row.correct').length;
+    const text = solvedCount === 10 ? "🎉 All ten solved!" : `${solvedCount} / 10 solved`;
+    document.getElementById('progressText').textContent = text;
+    const dotsEl = document.getElementById('progressDots');
+    dotsEl.innerHTML = Array.from({ length: 10 }, (_, i) =>
+      `<span class="dot ${i < solvedCount ? 'filled' : ''}"></span>`
+    ).join('');
+    if (solvedCount === 10 && !celebrated) {
+      celebrated = true;
+      celebrate();
+    } else if (solvedCount < 10) {
+      celebrated = false;
+    }
+  }
+
+  function clearRowMessages(row) {
+    const errEl = row.querySelector('.error-text');
+    if (errEl) errEl.remove();
+  }
+
+  function showRowError(row, message) {
+    clearRowMessages(row);
+    const div = document.createElement('div');
+    div.className = 'error-text';
+    div.textContent = message;
+    row.appendChild(div);
+  }
+
+  function markCorrect(row) {
+    row.classList.remove('wrong');
+    row.classList.add('correct');
+    row.querySelector('.status').textContent = '✓';
+    clearRowMessages(row);
+    updateProgress();
+  }
+
+  function markWrong(row) {
+    row.classList.remove('correct');
+    row.classList.add('wrong');
+    row.querySelector('.status').textContent = '✗';
+    row.classList.remove('shake');
+    requestAnimationFrame(() => row.classList.add('shake'));
+    updateProgress();
+  }
+
+  function checkRow(row, target, numsAll) {
+    const input = row.querySelector('input');
+    const val = input.value;
+    clearRowMessages(row);
+    if (!val.trim()) { showRowError(row, "Type an equation first."); return; }
+
+    const used = extractNumbers(val);
+    if (used.length === 0) { showRowError(row, "Use at least one of today's numbers."); markWrong(row); return; }
+    if (!isSubMultiset(used, numsAll)) {
+      showRowError(row, `Only use today's numbers (${numsAll.join(', ')}), and don't use one more times than it appears.`);
+      markWrong(row);
+      return;
+    }
+
+    try {
+      const result = evaluateEquation(val);
+      if (Math.abs(result - target) < 1e-6) {
+        markCorrect(row);
+      } else {
+        const shown = Math.abs(result - Math.round(result)) < 1e-9 ? Math.round(result) : result.toFixed(3);
+        showRowError(row, `That equals ${shown}, not ${target}. Try again!`);
+        markWrong(row);
+      }
+    } catch (e) {
+      showRowError(row, e.message);
+      markWrong(row);
+    }
+  }
+
+  function toggleHint(row, target) {
+    let hintEl = row.querySelector('.hint-text');
+    const btn = row.querySelector('.hint-btn');
+    if (hintEl) {
+      hintEl.remove();
+      btn.textContent = 'Show a hint';
+      return;
+    }
+    let message;
+    if (!hintsReady) {
+      message = "Still thinking of an example — click again in a second.";
+    } else if (hints[target]) {
+      message = `Example: ${prettifyExpr(hints[target])} = ${target}`;
+    } else {
+      message = "No example found for this one — but it may still be possible. Keep experimenting!";
+    }
+    hintEl = document.createElement('div');
+    hintEl.className = 'hint-text';
+    hintEl.textContent = message;
+    row.appendChild(hintEl);
+    btn.textContent = 'Hide hint';
+  }
+
+  function buildRows(numsAll) {
+    const container = document.getElementById('rows');
+    container.innerHTML = '';
+    for (let target = 1; target <= 10; target++) {
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.dataset.target = String(target);
+      row.innerHTML = `
+        <span class="label">${target} =</span>
+        <input type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="type your equation" />
+        <button type="button" class="check">Check</button>
+        <span class="status" aria-live="polite"></span>
+        <button type="button" class="hint-btn">Show a hint</button>
+      `;
+      const input = row.querySelector('input');
+      input.addEventListener('focus', () => { lastFocusedInput = input; });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); checkRow(row, target, numsAll); }
+      });
+      row.querySelector('.check').addEventListener('click', () => checkRow(row, target, numsAll));
+      row.querySelector('.hint-btn').addEventListener('click', () => toggleHint(row, target));
+      container.appendChild(row);
+    }
+  }
+
+  function wireToolbar() {
+    document.querySelectorAll('#toolbar button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const text = btn.getAttribute('data-insert');
+        const target = lastFocusedInput || document.querySelector('.row input');
+        insertAtCursor(target, text);
+      });
+    });
+  }
+
+  function init() {
+    const numsData = computeDateNumbers(new Date());
+    document.getElementById('dateLine').textContent = formatDateLine(numsData.dateObj);
+    renderWheel(numsData);
+    buildRows(numsData.all);
+    updateProgress();
+    wireToolbar();
+
+    setTimeout(() => {
+      try {
+        hints = computeHints(numsData.all);
+      } catch (e) {
+        hints = {};
+      }
+      hintsReady = true;
+    }, 10);
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+</body>
+</html>
